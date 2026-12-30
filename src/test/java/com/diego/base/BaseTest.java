@@ -17,28 +17,39 @@ import org.testng.annotations.BeforeMethod;
 import java.util.HashMap;
 import java.util.Map;
 import org.openqa.selenium.chrome.ChromeOptions;
+import com.diego.utils.ConfigReader;
+import org.openqa.selenium.edge.EdgeDriver;
+import org.testng.annotations.Optional;
+import org.testng.annotations.Parameters;
 
 public class BaseTest {
 
     protected WebDriver driver;
-    protected final String BASE_URL = "https://www.saucedemo.com/";
 
     @BeforeMethod
-    public void setUp() {
-        ChromeOptions options = new ChromeOptions();
+    @Parameters("browser")
+    public void setUp(@Optional("") String browserParam) {
+        // Prioridad: 1) -Dbrowser en la terminal  2) testng.xml  3) config.properties
+        String browser = System.getProperty("browser");
+        if (browser == null) {
+            browser = browserParam.isEmpty() ? ConfigReader.get("browser") : browserParam;
+        }
+        if (browser.equalsIgnoreCase("edge")) {
+            driver = new EdgeDriver();
+        } else {
+            ChromeOptions options = new ChromeOptions();
+            Map<String, Object> prefs = new HashMap<>();
+            prefs.put("credentials_enable_service", false);
+            prefs.put("profile.password_manager_enabled", false);
+            prefs.put("profile.password_manager_leak_detection", false);
+            options.setExperimentalOption("prefs", prefs);
+            options.addArguments("--disable-features=PasswordLeakDetection");
+            driver = new ChromeDriver(options);
+        }
 
-        // Apaga el administrador de contraseñas y la alerta de "contraseña filtrada"
-        Map<String, Object> prefs = new HashMap<>();
-        prefs.put("credentials_enable_service", false);
-        prefs.put("profile.password_manager_enabled", false);
-        prefs.put("profile.password_manager_leak_detection", false);
-        options.setExperimentalOption("prefs", prefs);
-        options.addArguments("--disable-features=PasswordLeakDetection");
-
-        driver = new ChromeDriver(options);
         driver.manage().window().maximize();
         driver.manage().timeouts().pageLoadTimeout(Duration.ofSeconds(30));
-        driver.get(BASE_URL);
+        driver.get(ConfigReader.get("baseUrl"));
     }
 
     @AfterMethod
